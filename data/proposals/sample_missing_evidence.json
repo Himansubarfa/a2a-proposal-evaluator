@@ -1,0 +1,16 @@
+{
+  "proposal_id": "PROP-MISSING-002",
+  "title": "Automated Lab Equipment Inventory Assistant",
+  "student_email": "team.beta@university.edu",
+  "team_members": [
+    "Farhan Khan",
+    "Gauri Deshmukh",
+    "Harsh Mehta"
+  ],
+  "problem_statement": "Students spend time locating shared lab cables and sensors manually.",
+  "proposed_architecture": "FastAPI backend with a basic PostgreSQL inventory table and a simple LLM chat wrapper.",
+  "dataset_and_ethics": "",
+  "evaluation_metrics": "We will check accuracy later",
+  "requested_resources": "On-premise AI & Data Science Lab NVIDIA RTX 3060 (12 GB VRAM) workstation",
+  "estimated_budget_inr": 0.0
+}

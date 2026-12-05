@@ -1,0 +1,140 @@
+{
+  "name": "Student Project Proposal Evaluator — Inbound & Approval Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "proposal-submit",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-proposal-submit",
+      "name": "Inbound Proposal Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 220],
+      "webhookId": "proposal-submit"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/api/v1/proposals/submit",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "http-submit-to-orchestrator",
+      "name": "Forward to FastAPI Orchestrator",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 220]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "proposal-approved",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "webhook-proposal-approved",
+      "name": "Post-Approval Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 520],
+      "webhookId": "proposal-approved"
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json.body || $input.first().json;\nconst proposal = payload.proposal || {};\nconst synth = payload.synthesized_evaluation || {};\nconst mentor = payload.mentor_decision || {};\nconst citations = payload.citations || synth.all_citations || [];\n\nconst proposalTitle = proposal.title || 'Untitled Proposal';\nconst proposalId = proposal.proposal_id || 'UNKNOWN';\nconst studentEmail = proposal.student_email || 'student@university.edu';\nconst verdict = mentor.decision || payload.final_status || 'FINALIZED';\nconst mentorName = mentor.mentor_name || 'Faculty Mentor';\nconst mentorNotes = mentor.mentor_notes || 'No additional notes.';\nconst execSummary = synth.executive_summary || 'Evaluation completed.';\nconst conditions = Array.isArray(synth.actionable_conditions) ? synth.actionable_conditions : [];\n\nconst citationLines = citations.map(\n  (c) => `[${c.source} | ${c.section} | Page ${c.page}] ${c.quote}`\n);\n\nconst textBody = [\n  `Capstone Proposal Evaluation Result`,\n  `==================================`,\n  `Proposal ID: ${proposalId}`,\n  `Title: ${proposalTitle}`,\n  `Thread ID: ${payload.thread_id || 'N/A'}`,\n  `Final Verdict: ${verdict}`,\n  `Reviewed By: ${mentorName}`,\n  ``,\n  `Mentor Notes:`,\n  mentorNotes,\n  ``,\n  `Executive Summary:`,\n  execSummary,\n  ``,\n  `Actionable Conditions:`,\n  ...(conditions.length ? conditions.map((c) => `- ${c}`) : ['- None']),\n  ``,\n  `Grounded Policy Citations:`,\n  ...(citationLines.length ? citationLines.map((l) => `- ${l}`) : ['- None']),\n].join('\\n');\n\nconst htmlCitations = citationLines.length\n  ? `<ul>${citationLines.map((l) => `<li>${l}</li>`).join('')}</ul>`\n  : '<p>None</p>';\n\nconst htmlConditions = conditions.length\n  ? `<ul>${conditions.map((c) => `<li>${c}</li>`).join('')}</ul>`\n  : '<p>None</p>';\n\nconst htmlBody = `\n<h2>Capstone Proposal Evaluation Result</h2>\n<p><strong>Proposal ID:</strong> ${proposalId}<br/>\n<strong>Title:</strong> ${proposalTitle}<br/>\n<strong>Final Verdict:</strong> <strong>${verdict}</strong><br/>\n<strong>Reviewed By:</strong> ${mentorName}</p>\n<h3>Mentor Notes</h3>\n<p>${mentorNotes}</p>\n<h3>Executive Summary</h3>\n<p>${execSummary}</p>\n<h3>Actionable Conditions</h3>\n${htmlConditions}\n<h3>Grounded Policy Citations</h3>\n${htmlCitations}\n`;\n\nconst auditRecord = {\n  timestamp_utc: new Date().toISOString(),\n  thread_id: payload.thread_id,\n  proposal_id: proposalId,\n  proposal_title: proposalTitle,\n  student_email: studentEmail,\n  verdict,\n  mentor_name: mentorName,\n  mentor_notes: mentorNotes,\n  citations,\n};\n\nconst jsonlLine = JSON.stringify(auditRecord) + '\\n';\nconst binaryData = await this.helpers.prepareBinaryData(\n  Buffer.from(jsonlLine, 'utf8'),\n  'n8n_approved_evaluations.jsonl',\n  'application/x-ndjson'\n);\n\nreturn [\n  {\n    json: {\n      proposal_id: proposalId,\n      proposal_title: proposalTitle,\n      student_email: studentEmail,\n      verdict,\n      text_body: textBody,\n      html_body: htmlBody,\n      audit_record: auditRecord,\n    },\n    binary: {\n      data: binaryData,\n    },\n  },\n];"
+      },
+      "id": "code-format-audit-and-email",
+      "name": "Format Audit & Email Body",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [520, 520]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "evidence/n8n_approved_evaluations.jsonl",
+        "dataPropertyName": "data",
+        "options": {
+          "append": true
+        }
+      },
+      "id": "disk-append-audit-log",
+      "name": "Append Audit Log (JSONL)",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [820, 420]
+    },
+    {
+      "parameters": {
+        "fromEmail": "capstone-evaluator@university.edu",
+        "toEmail": "={{ $json.student_email }}",
+        "subject": "=[Capstone Evaluation] {{ $json.proposal_title }} — {{ $json.verdict }}",
+        "emailFormat": "both",
+        "text": "={{ $json.text_body }}",
+        "html": "={{ $json.html_body }}",
+        "options": {}
+      },
+      "id": "email-send-student-result",
+      "name": "Send Evaluation Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [820, 620]
+    }
+  ],
+  "connections": {
+    "Inbound Proposal Webhook": {
+      "main": [
+        [
+          {
+            "node": "Forward to FastAPI Orchestrator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post-Approval Webhook": {
+      "main": [
+        [
+          {
+            "node": "Format Audit & Email Body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Audit & Email Body": {
+      "main": [
+        [
+          {
+            "node": "Append Audit Log (JSONL)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Evaluation Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1.0.0",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": ["capstone", "multi-agent", "hitl"]
+}

@@ -1,0 +1,114 @@
+{
+  "timestamp_utc": "2026-12-05T14:46:31.533736+00:00",
+  "agent_card": {
+    "name": "Department Budget & Resource Specialist",
+    "description": "Audits student project hardware, cloud GPU, and API requests against lab_resource_catalog.md via A2A.",
+    "url": "http://127.0.0.1:8001/a2a",
+    "version": "1.0.0",
+    "protocolVersion": "0.3.0",
+    "capabilities": {
+      "streaming": false,
+      "pushNotifications": false
+    },
+    "defaultInputModes": [
+      "application/json",
+      "text/plain"
+    ],
+    "defaultOutputModes": [
+      "application/json"
+    ],
+    "skills": [
+      {
+        "id": "audit-project-budget",
+        "name": "Audit Project Budget & Resources",
+        "description": "Audits requested hardware, cloud GPUs, and API costs against lab_resource_catalog.md.",
+        "tags": [
+          "budget",
+          "gpu",
+          "hardware",
+          "rag"
+        ]
+      }
+    ]
+  },
+  "jsonrpc_request": {
+    "jsonrpc": "2.0",
+    "id": "b6ace1e3-aa45-463a-b275-e3074b279f35",
+    "method": "tasks/send",
+    "params": {
+      "id": "task-STAGE2-TEST-001",
+      "message": {
+        "role": "user",
+        "parts": [
+          {
+            "type": "data",
+            "data": {
+              "proposal_id": "STAGE2-TEST-001",
+              "requested_resources": "2x NVIDIA A100 cloud GPUs + GPT-4o API",
+              "estimated_budget_inr": 28500.0
+            }
+          }
+        ]
+      }
+    }
+  },
+  "jsonrpc_response": {
+    "jsonrpc": "2.0",
+    "id": "b6ace1e3-aa45-463a-b275-e3074b279f35",
+    "result": {
+      "id": "task-STAGE2-TEST-001",
+      "status": {
+        "state": "completed"
+      },
+      "artifacts": [
+        {
+          "parts": [
+            {
+              "type": "data",
+              "data": {
+                "verdict": "REJECT",
+                "approved_budget_inr": 10000.0,
+                "requested_budget_inr": 28500.0,
+                "policy_violations": [
+                  "Requested total budget of INR 28,500 exceeds the maximum departmental grant limit of INR 10,000 per team without attached external sponsorship proof.",
+                  "Provisioning cloud A100 or H100 GPUs is disallowed unless explicitly pre-approved and capped under INR 3,000 total.",
+                  "Expenditures on paid proprietary LLM APIs above INR 1,500 total are disallowed."
+                ],
+                "recommended_alternatives": [
+                  "Switch to free on-premise NVIDIA RTX 3060 (12 GB VRAM) workstations at INR 0 cost for local training and inference.",
+                  "Use open-weight models hosted on lab hardware (Ollama/vLLM) or verified free-tier APIs instead of paid proprietary LLM APIs."
+                ],
+                "citations": [
+                  {
+                    "source": "lab_resource_catalog.md",
+                    "section": "Section 1.1: Reimbursement & Funding Caps",
+                    "page": 1,
+                    "quote": "The maximum reimbursable departmental grant is INR 10,000 per team. Any proposal requesting a total budget above INR 10,000 MUST be rejected (REJECT) unless official written proof of external industry or research-grant sponsorship covering the excess amount is attached to the submission."
+                  },
+                  {
+                    "source": "lab_resource_catalog.md",
+                    "section": "Section 2.4: Cloud GPUs & Paid Third-Party APIs",
+                    "page": 2,
+                    "quote": "Provisioning cloud A100 or H100 GPUs (AWS, GCP, Azure, RunPod, Lambda) is disallowed unless explicitly pre-approved by the Lab Coordinator AND capped under INR 3,000 total. Unapproved A100/H100 requests must be rejected or redirected to on-premise RTX 3060 workstations."
+                  },
+                  {
+                    "source": "lab_resource_catalog.md",
+                    "section": "Section 2.4: Cloud GPUs & Paid Third-Party APIs",
+                    "page": 2,
+                    "quote": "Expenditures on paid proprietary LLM APIs (e.g., OpenAI GPT-4o, Anthropic Claude, commercial Gemini tiers) above INR 1,500 total are disallowed. Teams exceeding INR 1,500 must switch to open-weight models hosted on lab hardware (Ollama/vLLM) or verified free-tier APIs."
+                  },
+                  {
+                    "source": "lab_resource_catalog.md",
+                    "section": "Section 2.1: Approved On-Premise Compute",
+                    "page": 1,
+                    "quote": "The lab provides free NVIDIA RTX 3060 (12 GB VRAM) workstations at INR 0 cost to all eligible teams, pre-configured with CUDA, PyTorch, Docker, and local Ollama inference runtimes."
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

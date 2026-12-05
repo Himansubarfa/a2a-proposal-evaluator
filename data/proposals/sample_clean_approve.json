@@ -1,0 +1,16 @@
+{
+  "proposal_id": "PROP-CLEAN-003",
+  "title": "Low-Resource Medical Triage Classifier with Calibrated Uncertainty",
+  "student_email": "team.gamma@university.edu",
+  "team_members": [
+    "Ishita Rao",
+    "Jayant Joshi",
+    "Kavya Iyer"
+  ],
+  "problem_statement": "Rural primary health clinics lack fast, calibrated triage support for multi-symptom intake notes. Existing keyword rule engines miss rare symptom combinations; we benchmark a QLoRA-tuned Mistral-7B + DeBERTa-v3 ensemble against a TF-IDF + Logistic Regression baseline.",
+  "proposed_architecture": "DeBERTa-v3-base classifier with temperature scaling for uncertainty estimation, deployed via FastAPI and quantized INT8 ONNX Runtime on a single 12 GB VRAM workstation.",
+  "dataset_and_ethics": "Uses de-identified, publicly licensed MIMIC-IV-Ext and OpenI clinical triage benchmarks (42,000 samples); zero PII or private student/patient records collected.",
+  "evaluation_metrics": "Macro F1-score >= 0.86, ROC-AUC >= 0.92, Expected Calibration Error (ECE) <= 0.04, and p95 inference latency <= 85ms using 5-fold stratified cross-validation.",
+  "requested_resources": "On-premise AI & Data Science Lab NVIDIA RTX 3060 (12 GB VRAM) workstation (20 GPU-hrs/week) + local Ollama",
+  "estimated_budget_inr": 0.0
+}

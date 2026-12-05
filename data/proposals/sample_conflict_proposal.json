@@ -1,0 +1,18 @@
+{
+  "proposal_id": "PROP-CONFLICT-001",
+  "title": "Campus Smart-Surveillance Crowd Anomaly Detector using YOLOv8",
+  "student_email": "team.alpha@university.edu",
+  "team_members": [
+    "Aarav Sharma",
+    "Bhavna Patel",
+    "Chirag Verma",
+    "Divya Nair",
+    "Eshan Gupta"
+  ],
+  "problem_statement": "Security teams cannot monitor 40+ campus camera feeds simultaneously for crowd bottlenecks or unauthorized zone entry. Existing threshold motion detectors suffer high false-positive rates in low light; we benchmark YOLOv8-m against a Faster R-CNN baseline.",
+  "proposed_architecture": "Real-time YOLOv8-m object detection + ByteTrack multi-object tracking pipeline served via FastAPI and Redis Streams.",
+  "dataset_and_ethics": "Scrapes live campus CCTV feeds and correlates faces with student attendance records; no Institutional Ethics Committee (IEC) clearance attached yet.",
+  "evaluation_metrics": "mAP@0.5 >= 0.82, MOTA >= 0.75, and p95 frame inference latency <= 35ms on held-out campus test clips.",
+  "requested_resources": "2x NVIDIA A100 cloud GPUs on AWS + OpenAI GPT-4o API for incident summarization",
+  "estimated_budget_inr": 28500.0
+}
