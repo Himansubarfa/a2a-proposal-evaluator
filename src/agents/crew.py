@@ -1,7 +1,7 @@
 """CrewAI 3-agent deliberation layer with conflict-preserving synthesis."""
 
 import json
-from typing import Dict, List, Tuple, Type, TypeVar
+from typing import Dict, List, Optional, Tuple, Type, TypeVar
 
 from crewai import Agent, Crew, Process, Task
 from pydantic import BaseModel
@@ -20,8 +20,12 @@ from src.rag.store import CitationRAGStore
 TModel = TypeVar("TModel", bound=BaseModel)
 
 
-def _parse_task_output(task: Task, model_cls: Type[TModel]) -> TModel:
-    """Extract a validated Pydantic model from a completed CrewAI Task."""
+def _parse_task_output(
+    task: Task,
+    model_cls: Type[TModel],
+    llm: Optional[object] = None,
+) -> TModel:
+    """Extract a validated Pydantic model from a completed CrewAI Task, with 1 retry."""
     if task.output is not None and getattr(task.output, "pydantic", None) is not None:
         if isinstance(task.output.pydantic, model_cls):
             return task.output.pydantic
@@ -30,8 +34,23 @@ def _parse_task_output(task: Task, model_cls: Type[TModel]) -> TModel:
     raw_text = ""
     if task.output is not None:
         raw_text = getattr(task.output, "raw", "") or str(task.output)
-    json_str = extract_json_object(raw_text)
-    return model_cls.model_validate_json(json_str)
+
+    try:
+        json_str = extract_json_object(raw_text)
+        return model_cls.model_validate_json(json_str)
+    except Exception as exc:
+        if llm is None:
+            raise
+        repair_prompt = (
+            f"The previous response failed JSON/schema validation ({exc}).\n"
+            "Return ONLY a single compact, complete, valid JSON object matching this schema:\n"
+            f"{json.dumps(model_cls.model_json_schema())}\n\n"
+            f"Previous truncated/invalid output:\n{raw_text[:2000]}"
+        )
+        repaired = llm.call([{"role": "user", "content": repair_prompt}])
+        repaired_text = repaired if isinstance(repaired, str) else str(repaired)
+        json_str = extract_json_object(repaired_text)
+        return model_cls.model_validate_json(json_str)
 
 
 def _deduplicate_citations(citations: List[Citation]) -> List[Citation]:
@@ -132,11 +151,12 @@ def run_evaluation_crew(
             "3. Blank, vague, or non-quantitative evaluation metrics or missing datasets must be "
             "listed in `missing_evidence` (e.g., 'Incomplete Evidence: missing quantitative metrics').\n"
             "4. Set `guideline_compliant=True` ONLY if team size, ethics, and evidence are all valid.\n"
-            "5. Provide exact `citations` matching the `[source | section | Page N]` headers."
+            "5. Provide exact `citations` matching the `[source | section | Page N]` headers.\n\n"
+            "Respond with ONLY a valid JSON object matching this Pydantic schema:\n"
+            f"{json.dumps(AnalystReport.model_json_schema(), indent=2)}"
         ),
         expected_output="A valid AnalystReport JSON object.",
         agent=analyst_agent,
-        output_pydantic=AnalystReport,
     )
 
     task_technical = Task(
@@ -150,11 +170,12 @@ def run_evaluation_crew(
             "2. Check if at least two quantitative metrics and a validation plan are specified.\n"
             "3. Assess hardware feasibility on departmental RTX 3060 (12 GB VRAM) workstations.\n"
             "4. Output `verdict` ('APPROVE', 'CONDITIONAL_APPROVE', or 'REJECT'), "
-            "`score_out_of_10`, `strengths`, `weaknesses`, and exact `citations`."
+            "`score_out_of_10`, `strengths`, `weaknesses`, and exact `citations`.\n\n"
+            "Respond with ONLY a valid JSON object matching this Pydantic schema:\n"
+            f"{json.dumps(TechnicalReport.model_json_schema(), indent=2)}"
         ),
         expected_output="A valid TechnicalReport JSON object.",
         agent=technical_agent,
-        output_pydantic=TechnicalReport,
     )
 
     task_chair = Task(
@@ -174,13 +195,14 @@ def run_evaluation_crew(
             "(e.g., 'Reduce team size to 4 students', 'Switch from cloud A100s to lab RTX 3060 GPUs', "
             "'Obtain written IEC clearance'), and set `final_verdict` to 'CONDITIONAL_APPROVE' or "
             "'ESCALATE_TO_MENTOR' (NEVER unconditional 'APPROVE').\n"
-            "3. Merge and deduplicate all citations across Analyst, Technical, and Budget reports "
-            "into `all_citations`."
+            "3. Keep `all_citations` as `[]` (citations from all three reviewers are merged "
+            "automatically in Python) and keep strings concise so the JSON is complete.\n\n"
+            "Respond with ONLY a valid JSON object matching this Pydantic schema:\n"
+            f"{json.dumps(SynthesizedEvaluation.model_json_schema(), indent=2)}"
         ),
         expected_output="A valid SynthesizedEvaluation JSON object.",
         agent=chair_agent,
         context=[task_analyze, task_technical],
-        output_pydantic=SynthesizedEvaluation,
     )
 
     crew = Crew(
@@ -191,9 +213,9 @@ def run_evaluation_crew(
     )
     crew.kickoff()
 
-    analyst_report = _parse_task_output(task_analyze, AnalystReport)
-    technical_report = _parse_task_output(task_technical, TechnicalReport)
-    synthesized_eval = _parse_task_output(task_chair, SynthesizedEvaluation)
+    analyst_report = _parse_task_output(task_analyze, AnalystReport, llm=llm)
+    technical_report = _parse_task_output(task_technical, TechnicalReport, llm=llm)
+    synthesized_eval = _parse_task_output(task_chair, SynthesizedEvaluation, llm=llm)
 
     merged_citations = _deduplicate_citations(
         list(analyst_report.citations)
@@ -202,5 +224,26 @@ def run_evaluation_crew(
         + list(synthesized_eval.all_citations)
     )
     synthesized_eval = synthesized_eval.model_copy(update={"all_citations": merged_citations})
+
+    has_conflict = technical_report.verdict in {"APPROVE", "CONDITIONAL_APPROVE"} and (
+        budget_report.verdict == "REJECT"
+        or not analyst_report.guideline_compliant
+        or not analyst_report.team_size_valid
+        or not analyst_report.ethics_compliant
+        or bool(analyst_report.missing_evidence)
+    )
+    if has_conflict and not synthesized_eval.conflict_detected:
+        synthesized_eval = synthesized_eval.model_copy(
+            update={
+                "conflict_detected": True,
+                "conflict_summary": synthesized_eval.conflict_summary
+                or (
+                    f"Technical Reviewer recommended {technical_report.verdict} "
+                    f"({technical_report.score_out_of_10}/10), conflicting with "
+                    f"Budget={budget_report.verdict} / Analyst "
+                    f"guideline_compliant={analyst_report.guideline_compliant}."
+                ),
+            }
+        )
 
     return analyst_report, technical_report, synthesized_eval

@@ -1,5 +1,6 @@
 """Provider-agnostic CrewAI LLM factory and JSON extraction utilities."""
 
+import os
 import re
 from typing import Optional
 
@@ -13,7 +14,7 @@ def get_crewai_llm(
     model: Optional[str] = None,
     temperature: float = 0.2,
 ) -> LLM:
-    """Build a configured ``crewai.LLM`` for ``gemini``, ``openai``, or ``ollama``.
+    """Build a configured ``crewai.LLM`` for ``gemini``, ``openai``, ``ollama``, or ``groq``.
 
     Args:
         provider: Optional override for ``settings.LLM_PROVIDER``.
@@ -54,9 +55,27 @@ def get_crewai_llm(
             kwargs["api_key"] = cfg.OPENAI_API_KEY
         return LLM(**kwargs)
 
+    if active_provider == "groq":
+        if not cfg.GROQ_API_KEY:
+            raise ValueError(
+                "GROQ_API_KEY must be set when LLM_PROVIDER is 'groq'."
+            )
+        os.environ["GROQ_API_KEY"] = cfg.GROQ_API_KEY
+        if not active_model:
+            groq_model = "groq/openai/gpt-oss-20b"
+        elif active_model.startswith("groq/"):
+            groq_model = active_model
+        else:
+            groq_model = f"groq/{active_model}"
+        return LLM(
+            model=groq_model,
+            api_key=cfg.GROQ_API_KEY,
+            temperature=0.1,
+        )
+
     raise ValueError(
         f"Unsupported LLM_PROVIDER '{active_provider}'. "
-        "Expected one of: 'gemini', 'openai', 'ollama'."
+        "Expected one of: 'gemini', 'openai', 'ollama', 'groq'."
     )
 
 

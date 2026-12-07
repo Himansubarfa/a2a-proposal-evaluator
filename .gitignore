@@ -5,3 +5,5 @@ data/chroma_index/
 data/langgraph_checkpoints.db*
 *.pyc
 .DS_Store
+
+.crewai/

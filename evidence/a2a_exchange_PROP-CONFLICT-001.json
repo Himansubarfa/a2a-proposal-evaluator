@@ -1,0 +1,108 @@
+{
+  "timestamp_utc": "2026-12-07T15:22:16.863393+00:00",
+  "agent_card": {
+    "name": "Department Budget & Resource Specialist",
+    "description": "Audits student project hardware, cloud GPU, and API requests against lab_resource_catalog.md via A2A.",
+    "url": "http://127.0.0.1:8001/a2a",
+    "version": "1.0.0",
+    "protocolVersion": "0.3.0",
+    "capabilities": {
+      "streaming": false,
+      "pushNotifications": false
+    },
+    "defaultInputModes": [
+      "application/json",
+      "text/plain"
+    ],
+    "defaultOutputModes": [
+      "application/json"
+    ],
+    "skills": [
+      {
+        "id": "audit-project-budget",
+        "name": "Audit Project Budget & Resources",
+        "description": "Audits requested hardware, cloud GPUs, and API costs against lab_resource_catalog.md.",
+        "tags": [
+          "budget",
+          "gpu",
+          "hardware",
+          "rag"
+        ]
+      }
+    ]
+  },
+  "jsonrpc_request": {
+    "jsonrpc": "2.0",
+    "id": "f65be2d5-e71c-404d-b6fa-42979a24e292",
+    "method": "tasks/send",
+    "params": {
+      "id": "task-PROP-CONFLICT-001",
+      "message": {
+        "role": "user",
+        "parts": [
+          {
+            "type": "data",
+            "data": {
+              "proposal_id": "PROP-CONFLICT-001",
+              "requested_resources": "2x NVIDIA A100 cloud GPUs on AWS + OpenAI GPT-4o API for incident summarization",
+              "estimated_budget_inr": 28500.0
+            }
+          }
+        ]
+      }
+    }
+  },
+  "jsonrpc_response": {
+    "jsonrpc": "2.0",
+    "id": "f65be2d5-e71c-404d-b6fa-42979a24e292",
+    "result": {
+      "id": "task-PROP-CONFLICT-001",
+      "status": {
+        "state": "completed"
+      },
+      "artifacts": [
+        {
+          "parts": [
+            {
+              "type": "data",
+              "data": {
+                "verdict": "REJECT",
+                "approved_budget_inr": 10000.0,
+                "requested_budget_inr": 28500.0,
+                "policy_violations": [
+                  "Use of unapproved NVIDIA A100 cloud GPUs",
+                  "Use of paid proprietary LLM API (OpenAI GPT-4o) exceeding INR 1,500",
+                  "Requested budget exceeds maximum departmental grant of INR 10,000"
+                ],
+                "recommended_alternatives": [
+                  "Use on\u2011premise NVIDIA RTX 3060 (12 GB VRAM) workstations at INR 0 cost",
+                  "Use open\u2011weight models hosted on lab hardware (Ollama/vLLM) or verified free\u2011tier APIs for LLM inference"
+                ],
+                "citations": [
+                  {
+                    "source": "lab_resource_catalog.md",
+                    "section": "Section 2.4: Cloud GPUs & Paid Third-Party APIs",
+                    "page": 2,
+                    "quote": "Provisioning cloud A100 or H100 GPUs (AWS, GCP, Azure, RunPod, Lambda) is disallowed unless explicitly pre\u2011approved by the Lab Coordinator AND capped under INR 3,000 total."
+                  },
+                  {
+                    "source": "lab_resource_catalog.md",
+                    "section": "Section 2.4: Cloud GPUs & Paid Third-Party APIs",
+                    "page": 2,
+                    "quote": "Paid proprietary LLM APIs (e.g., OpenAI GPT-4o, Anthropic Claude, commercial Gemini tiers) above INR 1,500 total are disallowed."
+                  },
+                  {
+                    "source": "lab_resource_catalog.md",
+                    "section": "Section 1.1: Reimbursement & Funding Caps",
+                    "page": 1,
+                    "quote": "Maximum Departmental Grant: The maximum reimbursable departmental grant is INR 10,000 per team."
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

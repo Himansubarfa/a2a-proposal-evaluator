@@ -78,16 +78,18 @@ def run_stage3_test() -> None:
                 "Whisper-small baseline on university lecture recordings."
             ),
             "proposed_architecture": (
-                "FastAPI backend with streaming Whisper-medium ASR, QLoRA-adapted 7B summarizer, "
+                "FastAPI backend with streaming Whisper-medium ASR, QLoRA-adapted 7B summarizer "
+                "(4-bit quantized, verified < 9 GB VRAM footprint feasible on on-premise RTX 3060 12 GB), "
                 "and hybrid BM25 + dense vector indexing over lecture slides."
             ),
             "dataset_and_ethics": (
-                "Uses publicly licensed NPTEL lecture transcripts and synthetic accent augmentations; "
-                "no PII or private student records are collected."
+                "Uses publicly licensed (CC-BY-4.0) NPTEL lecture transcripts (12,500 lecture segments) "
+                "and synthetic accent augmentations (3,000 clips); zero PII or private student records collected."
             ),
             "evaluation_metrics": (
                 "ROUGE-L >= 0.42, Word Error Rate (WER) <= 8.5%, and p95 end-to-end latency <= 450ms "
-                "evaluated via 5-fold cross-validation against the Whisper-small baseline."
+                "evaluated via 5-fold cross-validation against the Whisper-small baseline, with fixed "
+                "random seeds (seed=42), open evaluation scripts, and failure-case error analysis."
             ),
             "requested_resources": "2x NVIDIA A100 cloud GPUs + GPT-4o API",
             "estimated_budget_inr": 28500.0,

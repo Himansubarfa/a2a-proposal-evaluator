@@ -17,9 +17,9 @@ class Settings(BaseSettings):
     )
 
     # LLM Provider Configuration
-    LLM_PROVIDER: Literal["gemini", "openai", "ollama"] = Field(
+    LLM_PROVIDER: Literal["gemini", "openai", "ollama", "groq"] = Field(
         default="gemini",
-        description="Active LLM backend provider: gemini, openai, or ollama.",
+        description="Active LLM backend provider: gemini, openai, ollama, or groq.",
     )
     LLM_MODEL: str = Field(
         default="gemini/gemini-3.5-flash-lite",
@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: Optional[str] = Field(
         default=None,
         description="OpenAI API key.",
+    )
+    GROQ_API_KEY: Optional[str] = Field(
+        default=None,
+        description="Groq API key.",
     )
     OLLAMA_BASE_URL: str = Field(
         default="http://localhost:11434",
